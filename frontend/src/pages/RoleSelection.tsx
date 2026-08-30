@@ -38,8 +38,8 @@ export const RoleSelection = () => {
   return (
     <div className="flex flex-col items-center justify-center py-12 px-4 min-h-[70vh]">
       <div className="text-center mb-10">
-        <h1 className="text-4xl font-black text-primary mb-4">How will you use Pashu Rakshak?</h1>
-        <p className="text-xl text-on-surface-variant">Please select your primary role to continue.</p>
+        <h1 className="text-4xl font-black text-primary mb-4">{t('role_selection_title')}</h1>
+        <p className="text-xl text-on-surface-variant">{t('role_selection_subtitle')}</p>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl">
@@ -53,12 +53,12 @@ export const RoleSelection = () => {
           <div className="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
             <span className="material-symbols-outlined text-5xl text-green-600">agriculture</span>
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-3">👨‍🌾 Farmer</h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-3">👨‍🌾 {t('farmer_role')}</h2>
           <p className="text-gray-600 mb-8 flex-grow">
-            Manage your livestock, report health issues, and connect with verified veterinarians.
+            {t('farmer_role_desc')}
           </p>
           <button className="bg-primary text-white font-bold py-3 px-8 rounded-full w-full hover:bg-primary/90 transition-colors">
-            {loading ? 'Setting up...' : 'Continue as Farmer'}
+            {loading ? t('setting_up') : t('continue_as_farmer')}
           </button>
         </div>
 
@@ -71,12 +71,12 @@ export const RoleSelection = () => {
           <div className="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
             <span className="material-symbols-outlined text-5xl text-blue-600">stethoscope</span>
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-3">🩺 Veterinarian</h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-3">🩺 {t('vet_role')}</h2>
           <p className="text-gray-600 mb-8 flex-grow">
-            Help farmers, respond to disease reports, and manage livestock health cases in your area.
+            {t('vet_role_desc')}
           </p>
           <button className="bg-blue-600 text-white font-bold py-3 px-8 rounded-full w-full hover:bg-blue-700 transition-colors">
-            {loading ? 'Setting up...' : 'Continue as Veterinarian'}
+            {loading ? t('setting_up') : t('continue_as_vet')}
           </button>
         </div>
 

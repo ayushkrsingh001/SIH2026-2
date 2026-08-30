@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 
 export const VetInventory = () => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -78,14 +80,14 @@ export const VetInventory = () => {
         className="flex items-center gap-1 text-gray-500 hover:text-purple-600 font-bold transition-colors w-fit"
       >
         <span className="material-symbols-outlined">arrow_back</span>
-        Back to Dashboard
+        {t('back_to_dashboard')}
       </button>
       
       <div className="flex items-center gap-3 border-b pb-4">
         <span className="material-symbols-outlined text-4xl text-purple-600 bg-purple-50 p-2 rounded-xl">medication</span>
         <div>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Clinical Inventory</h1>
-          <p className="text-gray-500">Manage your vaccines, medicines, and equipment.</p>
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">{t('inventory_title')}</h1>
+          <p className="text-gray-500">{t('inventory_subtitle')}</p>
         </div>
       </div>
       
@@ -93,50 +95,52 @@ export const VetInventory = () => {
         <div className="md:col-span-1">
           <Card>
             <CardHeader>
-              <CardTitle>Add New Item</CardTitle>
+              <CardTitle>{t('add_item')}</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleAddItem} className="flex flex-col gap-4">
                 <div>
-                  <label className="block text-sm font-bold mb-1">Item Name</label>
+                  <label className="block text-xs font-bold text-gray-600 mb-1 uppercase">{t('item_name')}</label>
                   <Input required value={newItem.item_name} onChange={e => setNewItem({...newItem, item_name: e.target.value})} placeholder="e.g. FMD Vaccine" />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold mb-1">Category</label>
+                  <label className="block text-xs font-bold text-gray-600 mb-1 uppercase">{t('category')}</label>
                   <select 
-                    className="w-full p-2 border border-gray-300 rounded-md bg-white"
+                    className="w-full p-2 border border-gray-300 rounded-lg"
                     value={newItem.category}
                     onChange={e => setNewItem({...newItem, category: e.target.value})}
                   >
-                    <option value="medicine">Medicine</option>
-                    <option value="vaccine">Vaccine</option>
-                    <option value="equipment">Equipment</option>
+                    <option value="vaccine">{t('vaccine')}</option>
+                    <option value="medicine">{t('medicine')}</option>
+                    <option value="equipment">{t('equipment')}</option>
+                    <option value="supplement">{t('supplement')}</option>
                   </select>
                 </div>
                 <div className="flex gap-4">
                   <div className="flex-1">
-                    <label className="block text-sm font-bold mb-1">Quantity</label>
+                    <label className="block text-xs font-bold text-gray-600 mb-1 uppercase">{t('quantity')}</label>
                     <Input type="number" min="0" required value={newItem.quantity} onChange={e => setNewItem({...newItem, quantity: e.target.value})} placeholder="0" />
                   </div>
                   <div className="flex-1">
-                    <label className="block text-sm font-bold mb-1">Unit</label>
+                    <label className="block text-xs font-bold text-gray-600 mb-1 uppercase">{t('unit')}</label>
                     <select 
-                      className="w-full p-2 border border-gray-300 rounded-md bg-white"
+                      className="w-full p-2 border border-gray-300 rounded-lg"
                       value={newItem.unit}
                       onChange={e => setNewItem({...newItem, unit: e.target.value})}
                     >
-                      <option value="vials">Vials</option>
-                      <option value="bottles">Bottles</option>
-                      <option value="tablets">Tablets</option>
-                      <option value="pieces">Pieces</option>
+                      <option value="vials">{t('vials')}</option>
+                      <option value="tablets">{t('tablets')}</option>
+                      <option value="bottles">{t('bottles')}</option>
+                      <option value="units">{t('units')}</option>
+                      <option value="boxes">{t('boxes')}</option>
                     </select>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-bold mb-1">Expiry Date <span className="text-gray-400 font-normal">(Optional)</span></label>
+                  <label className="block text-xs font-bold text-gray-600 mb-1 uppercase">{t('expiry_date')}</label>
                   <Input type="date" value={newItem.expiry_date} onChange={e => setNewItem({...newItem, expiry_date: e.target.value})} />
                 </div>
-                <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-700">Add to Inventory</Button>
+                <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-700">{t('add_to_inventory')}</Button>
               </form>
             </CardContent>
           </Card>
@@ -145,15 +149,15 @@ export const VetInventory = () => {
         <div className="md:col-span-2">
           <Card className="h-full">
             <CardHeader>
-              <CardTitle>Current Stock</CardTitle>
+              <CardTitle>{t('current_stock')}</CardTitle>
             </CardHeader>
             <CardContent>
               {loading ? (
-                <div className="text-center p-8 text-gray-500">Loading inventory...</div>
+                <div className="text-center p-8 text-gray-500">{t('loading_inventory')}</div>
               ) : items.length === 0 ? (
                 <div className="text-center p-12 bg-gray-50 rounded-xl border border-dashed border-gray-300">
                   <span className="material-symbols-outlined text-4xl text-gray-400 mb-2">inventory_2</span>
-                  <p className="text-gray-500">Your inventory is empty.</p>
+                  <p className="text-gray-500">{t('inventory_empty')}</p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-6">
@@ -162,17 +166,17 @@ export const VetInventory = () => {
                     <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-center">
                       <span className="material-symbols-outlined text-blue-600 text-3xl">vaccines</span>
                       <p className="text-2xl font-black text-blue-800 mt-1">{items.filter(i => i.category === 'vaccine').length}</p>
-                      <p className="text-xs font-bold text-blue-600 uppercase">Vaccines</p>
+                      <p className="text-xs font-bold text-blue-600 uppercase">{t('vaccines')}</p>
                     </div>
                     <div className="bg-purple-50 border border-purple-200 rounded-xl p-4 text-center">
                       <span className="material-symbols-outlined text-purple-600 text-3xl">medication</span>
                       <p className="text-2xl font-black text-purple-800 mt-1">{items.filter(i => i.category === 'medicine').length}</p>
-                      <p className="text-xs font-bold text-purple-600 uppercase">Medicines</p>
+                      <p className="text-xs font-bold text-purple-600 uppercase">{t('medicines')}</p>
                     </div>
                     <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
                       <span className="material-symbols-outlined text-gray-600 text-3xl">build</span>
                       <p className="text-2xl font-black text-gray-800 mt-1">{items.filter(i => i.category === 'equipment').length}</p>
-                      <p className="text-xs font-bold text-gray-600 uppercase">Equipment</p>
+                      <p className="text-xs font-bold text-gray-600 uppercase">{t('equipment')}</p>
                     </div>
                   </div>
 
@@ -181,17 +185,17 @@ export const VetInventory = () => {
                     <div>
                       <div className="flex items-center gap-2 mb-3 pb-2 border-b-2 border-blue-200">
                         <span className="material-symbols-outlined text-blue-600">vaccines</span>
-                        <h3 className="font-black text-blue-900 text-lg uppercase tracking-wide">Vaccines</h3>
-                        <span className="ml-auto bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded-full">{items.filter(i => i.category === 'vaccine').length} items</span>
+                        <h3 className="font-black text-blue-900 text-lg uppercase tracking-wide">{t('vaccines')}</h3>
+                        <span className="ml-auto bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded-full">{items.filter(i => i.category === 'vaccine').length} {t('items')}</span>
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                           <thead>
                             <tr className="bg-blue-50 text-blue-800 uppercase text-xs">
-                              <th className="p-3 rounded-tl-lg">Item</th>
-                              <th className="p-3">Quantity</th>
-                              <th className="p-3">Expiry</th>
-                              <th className="p-3 rounded-tr-lg">Action</th>
+                              <th className="p-3 rounded-tl-lg">{t('item_name')}</th>
+                              <th className="p-3">{t('quantity')}</th>
+                              <th className="p-3">{t('expiry_date')}</th>
+                              <th className="p-3 rounded-tr-lg">{t('actions')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -229,17 +233,17 @@ export const VetInventory = () => {
                     <div>
                       <div className="flex items-center gap-2 mb-3 pb-2 border-b-2 border-purple-200">
                         <span className="material-symbols-outlined text-purple-600">medication</span>
-                        <h3 className="font-black text-purple-900 text-lg uppercase tracking-wide">Medicines</h3>
-                        <span className="ml-auto bg-purple-100 text-purple-800 text-xs font-bold px-2 py-0.5 rounded-full">{items.filter(i => i.category === 'medicine').length} items</span>
+                        <h3 className="font-black text-purple-900 text-lg uppercase tracking-wide">{t('medicines')}</h3>
+                        <span className="ml-auto bg-purple-100 text-purple-800 text-xs font-bold px-2 py-0.5 rounded-full">{items.filter(i => i.category === 'medicine').length} {t('items')}</span>
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                           <thead>
                             <tr className="bg-purple-50 text-purple-800 uppercase text-xs">
-                              <th className="p-3 rounded-tl-lg">Item</th>
-                              <th className="p-3">Quantity</th>
-                              <th className="p-3">Expiry</th>
-                              <th className="p-3 rounded-tr-lg">Action</th>
+                              <th className="p-3 rounded-tl-lg">{t('item_name')}</th>
+                              <th className="p-3">{t('quantity')}</th>
+                              <th className="p-3">{t('expiry_date')}</th>
+                              <th className="p-3 rounded-tr-lg">{t('actions')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -277,17 +281,17 @@ export const VetInventory = () => {
                     <div>
                       <div className="flex items-center gap-2 mb-3 pb-2 border-b-2 border-gray-300">
                         <span className="material-symbols-outlined text-gray-600">build</span>
-                        <h3 className="font-black text-gray-800 text-lg uppercase tracking-wide">Equipment</h3>
-                        <span className="ml-auto bg-gray-200 text-gray-700 text-xs font-bold px-2 py-0.5 rounded-full">{items.filter(i => i.category === 'equipment').length} items</span>
+                        <h3 className="font-black text-gray-800 text-lg uppercase tracking-wide">{t('equipment')}</h3>
+                        <span className="ml-auto bg-gray-200 text-gray-700 text-xs font-bold px-2 py-0.5 rounded-full">{items.filter(i => i.category === 'equipment').length} {t('items')}</span>
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                           <thead>
                             <tr className="bg-gray-100 text-gray-700 uppercase text-xs">
-                              <th className="p-3 rounded-tl-lg">Item</th>
-                              <th className="p-3">Quantity</th>
-                              <th className="p-3">Expiry</th>
-                              <th className="p-3 rounded-tr-lg">Action</th>
+                              <th className="p-3 rounded-tl-lg">{t('item_name')}</th>
+                              <th className="p-3">{t('quantity')}</th>
+                              <th className="p-3">{t('expiry_date')}</th>
+                              <th className="p-3 rounded-tr-lg">{t('actions')}</th>
                             </tr>
                           </thead>
                           <tbody>

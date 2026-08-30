@@ -9,7 +9,7 @@ export const SymptomChecker = () => {
   const { role } = useAuth();
   const [species, setSpecies] = useState('cow');
   // Pre-select some to match the screenshot state
-  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>(['high_fever', 'mouth_blisters']);
+  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [prediction, setPrediction] = useState<any>(null);
 
@@ -166,11 +166,9 @@ export const SymptomChecker = () => {
           <Link to={dashboardLink} className="text-gray-500 hover:text-gray-900 transition-colors">
             <span className="material-symbols-outlined font-bold">arrow_back</span>
           </Link>
-          <h1 className="text-3xl font-bold text-[#004c22]">Disease Symptom Checker</h1>
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">{t('symptom_checker_title')}</h1>
         </div>
-        <p className="text-gray-600 text-sm md:text-base ml-8">
-          Select an animal and its symptoms to get an AI-powered preliminary diagnosis and first-aid instructions.
-        </p>
+        <p className="text-gray-500">{t('symptom_checker_subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 ml-0 lg:ml-8">
@@ -182,7 +180,7 @@ export const SymptomChecker = () => {
           <div className="bg-gray-50/50 border border-gray-200 rounded-2xl p-6">
             <h3 className="font-bold text-[#004c22] text-lg mb-4 flex items-center gap-2">
               <span className="material-symbols-outlined">pets</span>
-              Step 1: Select Livestock
+              {t('step1_livestock')}
             </h3>
             <div className="flex flex-wrap gap-4">
               {livestockOptions.map(animal => (
@@ -199,7 +197,7 @@ export const SymptomChecker = () => {
                     <span className="material-symbols-outlined">{animal.icon}</span>
                   </div>
                   <span className={`text-xs font-bold ${species === animal.id ? 'text-[#004c22]' : 'text-gray-500'}`}>
-                    {animal.name}
+                    {t(animal.id)}
                   </span>
                 </button>
               ))}
@@ -210,7 +208,7 @@ export const SymptomChecker = () => {
           <div className="bg-gray-50/50 border border-gray-200 rounded-2xl p-6">
             <h3 className="font-bold text-[#004c22] text-lg mb-4 flex items-center gap-2">
               <span className="material-symbols-outlined">search</span>
-              Step 2: Identify Symptoms
+              {t('step2_symptoms')}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
               {commonSymptoms.map(sym => {
@@ -230,11 +228,11 @@ export const SymptomChecker = () => {
                         <div className={`w-5 h-5 rounded flex items-center justify-center ${isSelected ? 'bg-[#004c22] text-white' : 'border-2 border-gray-300'}`}>
                           {isSelected && <span className="material-symbols-outlined text-[14px] font-bold">check</span>}
                         </div>
-                        <span className={`font-bold text-sm ${isSelected ? 'text-[#004c22]' : 'text-gray-700'}`}>{sym.name}</span>
+                        <span className={`font-bold text-sm ${isSelected ? 'text-[#004c22]' : 'text-gray-700'}`}>{t(sym.id)}</span>
                       </div>
                       <span className={`material-symbols-outlined text-lg ${isSelected ? 'text-red-500' : 'text-gray-400'}`}>{sym.icon}</span>
                     </div>
-                    <p className="text-xs text-gray-500 pl-7 leading-relaxed">{sym.desc}</p>
+                    <p className="text-xs text-gray-500 pl-7 leading-relaxed">{t(`${sym.id}_desc`)}</p>
                   </button>
                 );
               })}
@@ -247,7 +245,7 @@ export const SymptomChecker = () => {
                 className="bg-[#004c22] text-white font-bold px-6 py-3 rounded-full flex items-center gap-2 hover:bg-[#003818] transition-colors disabled:opacity-70 disabled:cursor-not-allowed shadow-md"
               >
                 <span className="material-symbols-outlined">memory</span>
-                {loading ? 'Analyzing...' : 'Run AI Analysis'}
+                {loading ? t('analyzing_symptoms') : t('analyze_symptoms')}
               </button>
             </div>
           </div>
@@ -261,7 +259,7 @@ export const SymptomChecker = () => {
               <div className="bg-[#b91c1c] text-white p-5 flex justify-between items-center">
                 <div className="flex items-center gap-3">
                   <span className="material-symbols-outlined text-3xl">warning</span>
-                  <h3 className="font-bold text-xl uppercase tracking-wider leading-tight">AI Prediction<br/>Result</h3>
+                  <h3 className="font-bold text-xl uppercase tracking-wider leading-tight">{t('ai_prediction_result')}</h3>
                 </div>
                 <div className="bg-white text-red-700 text-xs font-black px-4 py-2 rounded-full uppercase tracking-widest shadow-sm">
                   {prediction.urgency} Urgency
@@ -270,7 +268,7 @@ export const SymptomChecker = () => {
 
               {/* Result Body */}
               <div className="p-6 flex-grow flex flex-col">
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Primary Suspect</span>
+                <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">{t('primary_suspect')}</span>
                 <h2 className="text-2xl md:text-3xl font-black text-[#b91c1c] mb-6 leading-tight">
                   {prediction.disease}
                 </h2>
@@ -281,7 +279,7 @@ export const SymptomChecker = () => {
                   </div>
                   <div className="text-right">
                     <span className="block text-sm font-black text-gray-800 leading-none">{prediction.match}%</span>
-                    <span className="block text-[10px] text-gray-500 font-bold uppercase mt-1">Match</span>
+                    <span className="block text-[10px] text-gray-500 font-bold uppercase mt-1">{t('match')}</span>
                   </div>
                 </div>
 
@@ -292,10 +290,10 @@ export const SymptomChecker = () => {
                 {/* Immediate Steps Box */}
                 <div className="bg-[#eefcf2] border border-green-200 rounded-xl p-5 mb-auto">
                   <div className="flex justify-between items-start mb-4">
-                    <h4 className="font-bold text-[#004c22] flex items-center gap-2">
-                      <span className="material-symbols-outlined">smart_toy</span>
-                      Abhi Kya Karein? (Immediate Steps)
-                    </h4>
+                    <p className="font-bold text-red-800 flex items-center justify-center gap-2">
+                      <span className="material-symbols-outlined">warning</span>
+                      {t('emergency_warning')}
+                    </p>
                     <button className="text-[#004c22] hover:bg-green-100 p-1 rounded-full transition-colors">
                       <span className="material-symbols-outlined">volume_up</span>
                     </button>
@@ -317,23 +315,23 @@ export const SymptomChecker = () => {
                 <div className="grid grid-cols-2 gap-4 mt-6">
                   <a href="tel:1962" className="bg-[#b91c1c] text-white font-bold py-3 rounded-lg flex justify-center items-center gap-2 hover:bg-red-800 transition-colors shadow-md">
                     <span className="material-symbols-outlined">call</span>
-                    Call Veterinarian
+                    {t('call_veterinarian')}
                   </a>
                   <Link to="/vets" className="border-2 border-[#b91c1c] text-[#b91c1c] font-bold py-3 rounded-lg flex justify-center items-center gap-2 hover:bg-red-50 transition-colors">
                     <span className="material-symbols-outlined">location_on</span>
-                    Find Nearest Vet
+                    {t('find_nearest_vet')}
                   </Link>
                 </div>
                 
                 <p className="text-[10px] text-gray-400 text-center mt-6 italic">
-                  *This is an AI prediction, not a certified medical diagnosis. Always consult a professional.
+                  {t('ai_disclaimer')}
                 </p>
               </div>
             </div>
           ) : (
             <div className="h-full border-2 border-dashed border-gray-200 rounded-2xl flex flex-col items-center justify-center p-8 text-gray-400 bg-gray-50/50">
               <span className="material-symbols-outlined text-6xl mb-4 opacity-50">query_stats</span>
-              <p className="text-center font-medium">Select symptoms and click "Run AI Analysis" to see the prediction results here.</p>
+              <p className="text-center font-medium">{t('select_symptoms_msg')}</p>
             </div>
           )}
         </div>

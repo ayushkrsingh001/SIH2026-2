@@ -12,11 +12,16 @@ import { VetLocator } from './pages/VetLocator';
 import { VaccinationList } from './pages/VaccinationList';
 import { MyProfile } from './pages/MyProfile';
 import { AnimalProfile } from './pages/AnimalProfile';
+import { RecordVaccination } from './pages/RecordVaccination';
+import { VerifyCertificate } from './pages/VerifyCertificate';
+import { AnimalPassport } from './pages/AnimalPassport';
 
 import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
 import { RoleSelection } from './pages/RoleSelection';
 import { CaseDetail } from './pages/CaseDetail';
+import { LegalPage } from './pages/LegalPage';
+
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => (
   <div className="min-h-screen bg-surface flex flex-col font-sans">
     <Header />
@@ -111,6 +116,18 @@ function App() {
           </ProtectedRoute>
         } />
         
+        <Route path="/vet/vaccination/record" element={
+          <ProtectedRoute allowedRoles={['vet', 'veterinarian']}>
+            <RecordVaccination />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/login" element={<Login />} />
+        <Route path="/role-selection" element={<RoleSelection />} />
+        <Route path="/legal" element={<LegalPage />} />
+        <Route path="/verify/vaccination/:certificateId" element={<VerifyCertificate />} />
+        <Route path="/passport/:animalId" element={<AnimalPassport />} />
+        
         <Route path="/vet/portal" element={
           <ProtectedRoute allowedRoles={['vet', 'veterinarian']}>
             <VetPortal />
@@ -154,6 +171,7 @@ function App() {
         } />
         
         <Route path="/unauthorized" element={<div className="p-8">Unauthorized Access</div>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

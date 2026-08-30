@@ -1,10 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Card, CardContent } from '../components/ui/Card';
+import { useTranslation } from 'react-i18next';
 
 export const FarmerNetwork = () => {
   const [farmers, setFarmers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t } = useTranslation();
+
+  const safeFormatDate = (dateStr: any) => {
+    if (!dateStr) return 'recently';
+    try {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return 'recently';
+      return d.toLocaleDateString();
+    } catch (e) {
+      return 'recently';
+    }
+  };
 
   useEffect(() => {
     fetchFarmers();
@@ -57,18 +70,18 @@ export const FarmerNetwork = () => {
       <div className="flex items-center gap-3 border-b pb-4">
         <span className="material-symbols-outlined text-4xl text-green-600 bg-green-50 p-2 rounded-xl">groups</span>
         <div>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Farmer Network</h1>
-          <p className="text-gray-500">View and connect with registered farmers in your region.</p>
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">{t('farmer_network_title')}</h1>
+          <p className="text-gray-500">{t('farmer_network_subtitle')}</p>
         </div>
       </div>
       
       {loading ? (
-        <div className="text-center p-12 text-gray-500">Loading farmer network...</div>
+        <div className="text-center p-12 text-gray-500">{t('loading_farmer_network')}</div>
       ) : farmers.length === 0 ? (
         <div className="text-center p-16 bg-gray-50 rounded-xl border border-dashed border-gray-300">
           <span className="material-symbols-outlined text-5xl text-gray-300 mb-3 block">sentiment_dissatisfied</span>
-          <h3 className="text-lg font-bold text-gray-700">No farmers found</h3>
-          <p className="text-gray-500">There are no registered farmers in your network yet.</p>
+          <h3 className="text-lg font-bold text-gray-700">{t('no_farmers_found')}</h3>
+          <p className="text-gray-550">{t('no_farmers_msg')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -80,17 +93,17 @@ export const FarmerNetwork = () => {
                     {farmer.full_name ? farmer.full_name.charAt(0).toUpperCase() : 'F'}
                   </div>
                   <div className="flex-grow">
-                    <h3 className="text-lg font-bold text-gray-900 line-clamp-1">{farmer.full_name || 'Unknown Farmer'}</h3>
-                    <p className="text-sm text-gray-500 mb-3">Joined {new Date(farmer.created_at).toLocaleDateString()}</p>
+                    <h3 className="text-lg font-bold text-gray-900 line-clamp-1">{farmer.full_name || t('unknown_farmer')}</h3>
+                    <p className="text-sm text-gray-500 mb-3">{t('joined')} {safeFormatDate(farmer.created_at)}</p>
                     
                     <div className="flex flex-col gap-2 text-sm text-gray-700">
                       <div className="flex items-center gap-2">
                         <span className="material-symbols-outlined text-[16px] text-gray-400">call</span>
-                        {farmer.mobile || 'No contact provided'}
+                        {farmer.mobile || t('no_contact')}
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="material-symbols-outlined text-[16px] text-gray-400">location_on</span>
-                        {farmer.district && farmer.state ? `${farmer.district}, ${farmer.state}` : 'Location unknown'}
+                        {farmer.district && farmer.state ? `${farmer.district}, ${farmer.state}` : t('location_unknown')}
                       </div>
                     </div>
                   </div>

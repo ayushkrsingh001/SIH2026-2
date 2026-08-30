@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabaseClient';
+import { useTranslation } from 'react-i18next';
 
 const DISEASE_OPTIONS = [
   'Fever',
@@ -45,6 +46,7 @@ export const ReportForm = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, role } = useAuth();
+  const { t } = useTranslation();
   
   const { diseaseId, diseaseName: aiDiseaseName } = location.state || {};
   
@@ -134,7 +136,7 @@ export const ReportForm = () => {
         }
       }
 
-      // Get geolocation
+      // Get geolocation with fallback to profile
       let lat = null, lng = null;
       try {
         const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
@@ -143,7 +145,15 @@ export const ReportForm = () => {
         lat = pos.coords.latitude;
         lng = pos.coords.longitude;
       } catch (geoErr) {
-        console.warn('Geolocation not available:', geoErr);
+        console.warn('Geolocation not available, using profile location fallback:', geoErr);
+        // Fallback to profile location if available
+        if (user) {
+          const { data: profile } = await supabase.from('profiles').select('latitude, longitude').eq('id', user.id).single();
+          if (profile) {
+            lat = profile.latitude;
+            lng = profile.longitude;
+          }
+        }
       }
 
       // Insert report
@@ -157,12 +167,94 @@ export const ReportForm = () => {
         severity: severity,
         image_url: imageUrl,
         location: lat && lng ? `${lat},${lng}` : null,
+        latitude: lat,
+        longitude: lng,
         district: farmerLocation.district || null,
         state: farmerLocation.state || null,
         status: 'open'
       }]).select().single();
 
       if (error) throw error;
+
+      // --- OUTBREAK DETECTION LOGIC ---
+      if (lat && lng) {
+        try {
+          const { data: thresholdData, error: thresholdError } = await supabase.rpc('check_outbreak_threshold', {
+            p_disease: finalDisease,
+            p_lat: lat,
+            p_lng: lng,
+            p_radius_km: 5,
+            p_hours_window: 48
+          });
+
+          if (!thresholdError && thresholdData && thresholdData.length > 0) {
+            const { total_reports } = thresholdData[0];
+            
+            // DEMO FIX: Trigger outbreak on just 1 report for testing purposes (normally 3)
+            if (total_reports >= 1) {
+              const riskLevel = total_reports > 5 ? 'HIGH' : 'ELEVATED';
+              
+              // Upsert outbreak
+              await supabase.from('potential_outbreaks').insert([{
+                 disease: finalDisease,
+                 center_latitude: lat,
+                 center_longitude: lng,
+                 radius_km: 5,
+                 report_count: total_reports,
+                 risk_level: riskLevel,
+                 status: 'POTENTIAL_OUTBREAK',
+                 district: farmerLocation.district || null
+              }]);
+
+              // --- NOTIFY NEARBY FARMERS ---
+              const { data: allFarmers } = await supabase
+                .from('profiles')
+                .select('id, latitude, longitude')
+                .eq('role', 'farmer')
+                .neq('id', user?.id) // DO NOT notify the farmer who just reported it
+                .not('latitude', 'is', null);
+
+              if (allFarmers && allFarmers.length > 0) {
+                const notificationsToInsert: any[] = [];
+                for (const f of allFarmers) {
+                   if (f.latitude && f.longitude) {
+                     // Haversine
+                     const R = 6371;
+                     const dLat = (f.latitude - lat) * Math.PI / 180;
+                     const dLon = (f.longitude - lng) * Math.PI / 180;
+                     const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                               Math.cos(lat * Math.PI / 180) * Math.cos(f.latitude * Math.PI / 180) *
+                               Math.sin(dLon/2) * Math.sin(dLon/2);
+                     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+                     const dist = R * c;
+
+                     if (dist <= 5) { // 5km radius
+                        notificationsToInsert.push({
+                          recipient_id: f.id,
+                          sender_id: user?.id,
+                          type: 'alert',
+                          title: `🚨 AREA ALERT: ${finalDisease}`,
+                          message: `Potential cases of ${finalDisease} have been reported approx ${dist.toFixed(1)} km from your location. Please secure your livestock.`,
+                          reference_type: 'outbreak'
+                        });
+                     }
+                   }
+                }
+                
+                if (notificationsToInsert.length > 0) {
+                  await supabase.from('notifications').insert(notificationsToInsert);
+                }
+              }
+              // --- END NOTIFY NEARBY FARMERS ---
+            }
+          }
+        } catch (outbreakErr) {
+          console.error("Failed to check outbreak threshold", outbreakErr);
+        }
+      } else {
+        console.warn("Could not determine location to trigger outbreak logic.");
+      }
+      // --- END OUTBREAK DETECTION ---
 
       // Notify ALL vets (both roles)
       const { data: vets } = await supabase
@@ -202,9 +294,9 @@ export const ReportForm = () => {
         <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center">
           <span className="material-symbols-outlined text-green-600 text-5xl">check_circle</span>
         </div>
-        <h2 className="text-3xl font-black text-gray-900">Report Submitted!</h2>
+        <h2 className="text-3xl font-black text-gray-900">{t('report_form_title')}</h2>
         <p className="text-gray-600 text-lg">
-          Your animal health issue has been reported successfully. Veterinarians in your area have been notified and will review your case.
+          {t('report_form_subtitle')}
         </p>
         <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl w-full text-left">
           <h4 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
@@ -230,7 +322,7 @@ export const ReportForm = () => {
           onClick={() => navigate('/dashboard')} 
           className="bg-[#004c22] text-white font-bold px-8 py-3 rounded-xl hover:bg-[#003818] transition-colors w-full"
         >
-          Back to Dashboard
+          {t('back_to_dashboard')}
         </button>
       </div>
     );
@@ -243,16 +335,16 @@ export const ReportForm = () => {
         className="flex items-center gap-1 text-gray-500 hover:text-primary font-bold transition-colors w-fit"
       >
         <span className="material-symbols-outlined">arrow_back</span>
-        Back to Dashboard
+        {t('back_to_dashboard')}
       </button>
       
       <div>
         <h2 className="text-3xl font-black text-gray-900 mb-2 flex items-center gap-3">
           <span className="material-symbols-outlined text-red-600 text-4xl bg-red-50 p-2 rounded-xl">medical_information</span>
-          Report Animal Health Issue
+          {t('report_form_title')}
         </h2>
         <p className="text-gray-500">
-          Submit a report to nearby veterinarians. They will review your case and respond.
+          {t('report_form_subtitle')}
         </p>
       </div>
 
@@ -263,7 +355,7 @@ export const ReportForm = () => {
           <CardHeader className="bg-gray-50 border-b border-gray-100">
             <CardTitle className="flex items-center gap-2 text-lg">
               <span className="material-symbols-outlined text-[#004c22]">pets</span>
-              Step 1: Select Animal
+              {t('please_select_animal')}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -289,7 +381,7 @@ export const ReportForm = () => {
           <CardHeader className="bg-gray-50 border-b border-gray-100">
             <CardTitle className="flex items-center gap-2 text-lg">
               <span className="material-symbols-outlined text-red-600">coronavirus</span>
-              Step 2: Disease / Problem
+              {t('please_select_disease')}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 flex flex-col gap-4">
@@ -331,7 +423,7 @@ export const ReportForm = () => {
           <CardHeader className="bg-gray-50 border-b border-gray-100">
             <CardTitle className="flex items-center gap-2 text-lg">
               <span className="material-symbols-outlined text-orange-600">checklist</span>
-              Step 3: Symptoms <span className="text-xs font-normal text-gray-400">(Select all that apply)</span>
+              {t('please_select_symptoms')} <span className="text-xs font-normal text-gray-400">(Select all that apply)</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -367,7 +459,7 @@ export const ReportForm = () => {
           <CardHeader className="bg-gray-50 border-b border-gray-100">
             <CardTitle className="flex items-center gap-2 text-lg">
               <span className="material-symbols-outlined text-blue-600">edit_note</span>
-              Step 4: Describe the Problem
+              {t('please_describe')}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -499,12 +591,12 @@ export const ReportForm = () => {
           {submitting ? (
             <>
               <span className="material-symbols-outlined animate-spin">sync</span>
-              Submitting to Veterinarians...
+              {t('submitting')}
             </>
           ) : (
             <>
               <span className="material-symbols-outlined text-2xl">send</span>
-              Report to Veterinarians
+              {t('submit_report')}
             </>
           )}
         </Button>

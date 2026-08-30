@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Card, CardContent } from '../components/ui/Card';
+import { useTranslation } from 'react-i18next';
 
 export const Epidemiology = () => {
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t } = useTranslation();
 
   useEffect(() => {
     fetchOutbreaks();
@@ -36,42 +38,42 @@ export const Epidemiology = () => {
         className="flex items-center gap-1 text-gray-500 hover:text-orange-600 font-bold transition-colors w-fit"
       >
         <span className="material-symbols-outlined">arrow_back</span>
-        Back to Dashboard
+        {t('back_to_dashboard')}
       </button>
 
       <div className="flex items-center gap-3 border-b pb-4">
         <span className="material-symbols-outlined text-4xl text-orange-500 bg-orange-50 p-2 rounded-xl">analytics</span>
         <div>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Epidemiology & Trends</h1>
-          <p className="text-gray-500">Monitor regional disease outbreaks and heatmaps.</p>
+          <h1 className="text-3xl font-black text-gray-900 tracking-tight">{t('epi_title')}</h1>
+          <p className="text-gray-500">{t('epi_subtitle')}</p>
         </div>
       </div>
       
       {loading ? (
-        <div className="text-center p-12 text-gray-500">Loading epidemiology data...</div>
+        <div className="text-center p-12 text-gray-500">{t('loading_epi')}</div>
       ) : (
         <>
           {/* Key Metrics */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card className="border-l-4 border-blue-500">
               <CardContent className="p-6">
-                <p className="text-sm font-bold text-gray-500 mb-1 uppercase tracking-wider">Total Reports</p>
+                <p className="text-sm font-bold text-gray-500 mb-1 uppercase tracking-wider">{t('total_reports')}</p>
                 <div className="text-4xl font-black text-gray-900">{totalCases}</div>
-                <p className="text-xs text-gray-400 mt-2">Across all monitored regions</p>
+                <p className="text-xs text-gray-400 mt-2">{t('across_regions')}</p>
               </CardContent>
             </Card>
             <Card className="border-l-4 border-red-500 bg-red-50/30">
               <CardContent className="p-6">
-                <p className="text-sm font-bold text-red-700 mb-1 uppercase tracking-wider">Emergency Outbreaks</p>
+                <p className="text-sm font-bold text-red-700 mb-1 uppercase tracking-wider">{t('emergency_outbreaks')}</p>
                 <div className="text-4xl font-black text-red-700">{emergencyCount}</div>
-                <p className="text-xs text-red-500 mt-2">Requires immediate attention</p>
+                <p className="text-xs text-red-500 mt-2">{t('requires_attention')}</p>
               </CardContent>
             </Card>
             <Card className="border-l-4 border-orange-400 bg-orange-50/30">
               <CardContent className="p-6">
-                <p className="text-sm font-bold text-orange-700 mb-1 uppercase tracking-wider">High Risk Cases</p>
+                <p className="text-sm font-bold text-orange-700 mb-1 uppercase tracking-wider">{t('high_risk_cases')}</p>
                 <div className="text-4xl font-black text-orange-700">{highCount}</div>
-                <p className="text-xs text-orange-500 mt-2">Monitor closely for spread</p>
+                <p className="text-xs text-orange-500 mt-2">{t('monitor_spread')}</p>
               </CardContent>
             </Card>
           </div>
@@ -79,9 +81,9 @@ export const Epidemiology = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Outbreak Feed */}
             <div className="lg:col-span-2 flex flex-col gap-4">
-              <h3 className="font-bold text-lg text-gray-900 border-b pb-2">Recent Outbreak Alerts</h3>
+              <h3 className="font-bold text-lg text-gray-900 border-b pb-2">{t('recent_outbreak_alerts')}</h3>
               {reports.length === 0 ? (
-                 <div className="p-8 text-center bg-gray-50 rounded-xl border border-dashed border-gray-300 text-gray-500">No active disease outbreaks recorded.</div>
+                 <div className="p-8 text-center bg-gray-50 rounded-xl border border-dashed border-gray-300 text-gray-500">{t('no_outbreaks')}</div>
               ) : reports.slice(0, 10).map(report => (
                 <div key={report.id} className="bg-white border border-gray-200 p-4 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
@@ -106,11 +108,11 @@ export const Epidemiology = () => {
 
             {/* Regional Hotspots (Mocked visualization based on actual district data) */}
             <div className="flex flex-col gap-4">
-              <h3 className="font-bold text-lg text-gray-900 border-b pb-2">Regional Hotspots</h3>
+              <h3 className="font-bold text-lg text-gray-900 border-b pb-2">{t('regional_hotspots')}</h3>
               <Card>
                 <CardContent className="p-5 flex flex-col gap-4">
                   {districts.length === 0 ? (
-                    <p className="text-sm text-gray-500 text-center py-4">No regional data available.</p>
+                    <p className="text-sm text-gray-500 text-center py-4">{t('no_regional_data')}</p>
                   ) : districts.map(district => {
                     const count = reports.filter(r => r.district === district).length;
                     const percentage = Math.min(100, Math.round((count / totalCases) * 100));
@@ -119,7 +121,7 @@ export const Epidemiology = () => {
                       <div key={district as string}>
                         <div className="flex justify-between text-sm font-bold text-gray-700 mb-1">
                           <span>{district as string}</span>
-                          <span>{count} cases</span>
+                          <span>{count} {t('cases')}</span>
                         </div>
                         <div className="w-full bg-gray-200 rounded-full h-2">
                           <div className={`h-2 rounded-full ${percentage > 30 ? 'bg-red-500' : 'bg-orange-400'}`} style={{ width: `${percentage}%` }}></div>
@@ -136,7 +138,7 @@ export const Epidemiology = () => {
                   AI Prediction Model
                 </h4>
                 <p className="text-xs text-blue-800 leading-relaxed">
-                  Based on recent trends, there is a moderate risk of FMD spread in northern districts. Ensure vaccination stocks are updated in Inventory.
+                  {t('ai_prediction_text')}
                 </p>
               </div>
             </div>

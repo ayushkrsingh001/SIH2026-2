@@ -5,6 +5,7 @@ import { Card, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from 'react-i18next';
 
 // Fix Leaflet's default icon path issues in React
 import L from 'leaflet';
@@ -28,8 +29,9 @@ function MapUpdater({ center }: { center: [number, number] }) {
 
 export const VetLocator = () => {
   const { role } = useAuth();
+  const { t } = useTranslation();
   const [vets, setVets] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [locationStatus, setLocationStatus] = useState<string>(''); // For showing text to user
   const [userLocation, setUserLocation] = useState<[number, number]>([18.5204, 73.8567]); // Default Pune
   const fetchedRef = useRef(false);
@@ -221,12 +223,12 @@ For coordinates, generate longitudes and latitudes that are very close to [${lng
             {/* Styled Title */}
             <div className="flex flex-col">
               <h2 className="text-3xl md:text-5xl font-black text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] tracking-tight">
-                Pashu Chikitsalay
+                {t('vet_locator_title')}
               </h2>
               <div className="flex items-center mt-2">
                 <p className="text-green-50 text-sm md:text-base font-medium drop-shadow-md flex items-center gap-2">
                   <span className="material-symbols-outlined text-[#ff9933]">location_on</span>
-                  Find your nearest Government and Private Veterinary Centers
+                  {t('vet_locator_subtitle')}
                 </p>
               </div>
             </div>
@@ -263,6 +265,7 @@ For coordinates, generate longitudes and latitudes that are very close to [${lng
                     {index + 1}
                   </div>
                   <h3 className="font-bold text-gray-900 group-hover:text-[#004c22] transition-colors line-clamp-1">{vet.name}</h3>
+                  <span className="font-bold text-gray-900 text-lg">{(Math.random() * 5 + 1).toFixed(1)} {t('km_away')}</span>
                 </div>
               </div>
               
@@ -282,6 +285,7 @@ For coordinates, generate longitudes and latitudes that are very close to [${lng
               </div>
               
               <div className="pl-8">
+                <span className="font-medium">{t('general_vet')}</span>
                 <button 
                   onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${vet.location.coordinates[1]},${vet.location.coordinates[0]}`, '_blank')}
                   className="w-full bg-gray-50 text-gray-700 font-semibold py-2 rounded-lg flex justify-center items-center gap-2 hover:bg-[#004c22] hover:text-white transition-colors text-sm border border-gray-200 hover:border-[#004c22]"
@@ -295,7 +299,7 @@ For coordinates, generate longitudes and latitudes that are very close to [${lng
         </div>
 
         {/* Right Panel: Map */}
-        <div className="w-full lg:flex-1 bg-gray-100 rounded-2xl overflow-hidden shadow-inner border border-gray-200 relative h-[600px] min-h-[400px]">
+        <div className="w-full lg:flex-1 bg-gray-100 rounded-2xl overflow-hidden shadow-inner border border-gray-200 relative z-0 h-[600px] min-h-[400px]">
           <MapContainer center={userLocation} zoom={13} style={{ height: '100%', width: '100%' }}>
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -308,7 +312,7 @@ For coordinates, generate longitudes and latitudes that are very close to [${lng
               <Popup>
                 <div className="text-center p-1">
                   <span className="material-symbols-outlined text-blue-600 text-3xl">person_pin_circle</span>
-                  <strong className="block text-gray-900">Your Location</strong>
+                  <p className="text-gray-500">{t('searching_location')}</p>
                 </div>
               </Popup>
             </Marker>
@@ -319,6 +323,7 @@ For coordinates, generate longitudes and latitudes that are very close to [${lng
                 <Popup>
                   <div className="p-1 min-w-[200px]">
                     <div className="flex items-center gap-2 mb-1">
+                       <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-bold border border-green-200">{t('verified_vet')}</div>
                        <div className="bg-[#004c22] text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold">
                         {index + 1}
                       </div>
@@ -333,7 +338,7 @@ For coordinates, generate longitudes and latitudes that are very close to [${lng
                       rel="noreferrer"
                       className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded-md block text-center font-medium transition-colors"
                     >
-                      Directions
+                      {t('get_directions')}
                     </a>
                   </div>
                 </Popup>

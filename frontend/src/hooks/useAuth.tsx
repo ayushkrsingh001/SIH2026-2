@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import type { User, Session } from '@supabase/supabase-js';
 
-type UserRole = 'farmer' | 'vet' | 'admin' | null;
+type UserRole = 'farmer' | 'vet' | 'admin' | 'veterinarian' | null;
 
 interface AuthContextType {
   session: Session | null;
