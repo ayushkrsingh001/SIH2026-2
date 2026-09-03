@@ -1,169 +1,271 @@
 # 🐄 Pashu Rakshak (पशु रक्षक)
-> **Efficient Systems for Early Detection, Prevention & Management of Livestock Diseases**
+> **Comprehensive Systems for Early Detection, Prevention & Management of Livestock Diseases**
 
 ![Hackathon](https://img.shields.io/badge/Hackathon-Smart_India_Hackathon_2026-orange)
 ![Problem Statement](https://img.shields.io/badge/Problem_Statement-SIH26128-blue)
 ![Organization](https://img.shields.io/badge/Organization-Government_of_Maharashtra-green)
 ![Status](https://img.shields.io/badge/Status-Implementation_Ready-brightgreen)
-
-## 📖 Overview
-
-**Pashu Rakshak** is a full-stack, multilingual, AI-assisted livestock health platform designed to connect **Farmers**, **Veterinary Officers**, and **Government Administrators** into a real-time disease surveillance and response ecosystem.
-
-The platform empowers low-literacy farmers to self-check livestock symptoms, receive AI-predicted probable diseases with first-aid guidance, locate the nearest veterinary doctors on a map, and file geotagged disease reports. It enables veterinary officers to respond and manage cases effectively, while providing government administrators with a live outbreak heatmap to detect and prevent regional epidemics.
+![Version](https://img.shields.io/badge/Version-1.0.0-blue)
 
 ---
 
-## ✨ Key Features
+## 📖 1. Executive Summary & Problem Statement
 
-### 👨‍🌾 For Farmers
-* **AI Symptom Checker**: Predict diseases in under 60 seconds using a visual, icon-driven interface (supports English, Hindi, Marathi) backed by Google Gemini and a rule engine.
-* **Vet Locator Map**: Find the nearest veterinary doctor with directions and contact info using geospatial mapping (offline capable).
-* **Disease Reporting**: File geotagged disease reports with photos to get quick vet assistance.
-* **Vaccination Reminders**: Get timely Web Push & WhatsApp reminders for your livestock's vaccination schedules.
-* **Offline Mode (PWA)**: Core features like symptom checking and vet directory work without an internet connection.
+**Problem Statement ID:** SIH26128
+**Theme:** Agriculture, FoodTech & Rural Development
+**Organization:** Government of Maharashtra
 
-### 🩺 For Veterinary Officers
-* **Case Management**: Receive real-time alerts for reported cases and update their status (Visited, Treated, Closed).
-* **In-App Chat**: Directly message farmers for follow-ups and additional details.
-* **Inventory Management**: Keep track of medicines and vaccine stocks.
+Livestock is a critical component of the rural economy, but late detection of diseases often leads to severe financial losses for farmers and outbreaks across regions. **Pashu Rakshak** solves this by establishing a real-time, digital, and AI-powered surveillance ecosystem. 
 
-### 🏢 For Government Administrators
-* **Live Outbreak Heatmap**: A real-time, district-level dashboard that auto-clusters nearby disease reports to flag potential outbreaks.
-* **Analytics & Broadcasts**: Monitor disease spread, allocate resources, and push alert broadcasts to farmers in affected zones.
+It empowers low-literacy farmers to identify diseases instantly using an AI symptom checker, find nearby vets, and report cases. It enables veterinarians to manage cases efficiently, and gives government administrators a "God's eye view" of potential outbreaks through live heatmaps.
 
 ---
 
-## 🏗️ System Architecture
+## 🏗️ 2. System Design & Deep Architecture
 
-The architecture is modern, serverless, and highly scalable, utilizing **Supabase** as the unified BaaS and **React/Vite** for the frontend.
+The platform utilizes a **Serverless, Event-Driven Architecture**. By offloading infrastructure management to **Supabase** (Backend-as-a-Service), the application achieves high scalability, minimal latency, and real-time syncing.
 
+### System Architecture Diagram
 ```mermaid
-graph TD
-    subgraph Frontend ["Frontend (React + Vite PWA)"]
-        UI["UI/UX Designed in Google Stitch"]
-        Leaflet["Leaflet.js + Maps"]
-        i18n["Multilingual Support"]
-        PWA["Service Worker / Offline"]
-    end
+architecture-beta
+    group frontend(internet)[Frontend Layer - React/Vite PWA]
+    
+    service farmer(user)[Farmer App] in frontend
+    service vet(user)[Vet Portal] in frontend
+    service admin(user)[Admin Dashboard] in frontend
+    
+    group backend(server)[Backend Layer - Supabase]
+    service auth(key)[Auth API] in backend
+    service edge(server)[Edge Functions] in backend
+    service db(database)[PostgreSQL + PostGIS] in backend
+    service storage(disk)[Storage Buckets] in backend
+    service realtime(server)[Realtime WebSockets] in backend
 
-    subgraph Backend ["Supabase (Backend as a Service)"]
-        Auth["Supabase Auth"]
-        DB[("(Postgres + PostGIS + RLS)")]
-        Storage["Supabase Storage"]
-        Realtime["Supabase Realtime"]
-        
-        subgraph EdgeFunctions ["Edge Functions (Deno)"]
-            EF1["predict-disease"]
-            EF2["nearby-vets"]
-            EF3["detect-outbreak"]
-            EF4["send-vaccination-push"]
-        end
-    end
+    group external(internet)[External APIs]
+    service gemini(server)[Google Gemini AI] in external
+    service maps(server)[OSM Tiles] in external
 
-    subgraph External ["External APIs"]
-        Gemini["Google Gemini 1.5 Flash API"]
-    end
+    farmer:B --> T:auth
+    vet:B --> T:auth
+    admin:B --> T:auth
 
-    UI --> Auth
-    UI --> DB
-    UI --> Storage
-    UI --> Realtime
-    UI --> EdgeFunctions
+    farmer:R --> L:edge
+    edge:R --> L:gemini
+    
+    farmer:B --> T:db
+    vet:B --> T:db
+    admin:B --> T:db
+    
+    db:R --> L:realtime
+    realtime:T --> B:admin
+    realtime:T --> B:vet
 
-    EF1 --> Gemini
-    DB --> EF3
+    farmer:B --> T:storage
 ```
 
-### Component Details
-* **Frontend Layer**: Built with React 18, Vite, and Tailwind CSS. The design language is generated via **Google Stitch** and manually adapted. It operates as a Progressive Web App (PWA) with offline capabilities.
-* **Database & Geospatial**: Uses PostgreSQL with the **PostGIS** extension for handling real-time geospatial queries (e.g., finding vets within 5km of a farmer's geolocation). 
-* **Security**: Enforced at the database level using **Row Level Security (RLS)**, ensuring data isolation between Farmers, Vets, and Admins.
-* **AI Layer**: Edge Functions run a Layer-1 local decision tree for symptom prediction and fallback to **Google Gemini 1.5 Flash** for complex or ambiguous natural language inputs.
+### Layer-by-Layer Breakdown
+1. **Presentation Layer (Frontend):** 
+   - **React 18 & Vite:** Ensures rapid rendering and offline-first capabilities via Service Workers (PWA).
+   - **Tailwind CSS:** Responsive and accessible UI components designed for low-end mobile devices.
+   - **Leaflet.js:** Handles complex geospatial map rendering on the client side.
+2. **Compute & API Layer (Edge Functions):**
+   - Written in Deno and hosted on Supabase Edge.
+   - Handles secure tasks: AI prompt construction for Gemini, sending Push Notifications, and running heavy spatial outbreak algorithms without blocking the main database thread.
+3. **Data Layer (PostgreSQL + PostGIS):**
+   - The heart of the application. Not just storing data, but using **PostGIS** for executing geospatial mathematics (calculating distances between farmers and vets).
+   - Uses **Postgres Triggers** to listen for new disease reports and fire off Webhooks to Edge Functions.
 
 ---
 
-## 🔄 User Flow
+## 🔄 3. How It Works (End-to-End User Flow)
 
-1. **Farmer Reports an Issue:**
-   * Farmer opens the app and selects their animal (e.g., Cow, Buffalo).
-   * Taps on visual symptom icons or uses voice/text in Marathi/Hindi.
-   * *Edge Function* predicts the disease and provides immediate first-aid steps.
-2. **Getting Help:**
-   * The app shows a map with the 3 nearest veterinary officers.
-   * Farmer submits a disease report with a photo and GPS location.
-3. **Veterinarian Response:**
-   * Assigned vet gets a real-time notification.
-   * Vet reviews the case, chats with the farmer if needed, and schedules a visit.
-4. **Outbreak Detection (Admin):**
-   * If ≥3 similar cases are reported within a 5km radius, the `detect-outbreak` trigger flags it.
-   * The Admin Heatmap dashboard flashes red for the affected district, allowing admins to mobilize resources and broadcast alerts.
+The system is highly interconnected. A single action by a farmer triggers a cascade of automated events reaching the vet and the government admin.
+
+### Core Workflow Diagram
+```mermaid
+sequenceDiagram
+    actor Farmer
+    participant App as Frontend App
+    participant AI as Gemini AI
+    participant DB as Supabase DB
+    actor Vet as Local Vet
+    actor Admin as District Admin
+
+    Farmer->>App: Opens Symptom Checker & Selects Icons
+    App->>AI: Sends symptoms for analysis
+    AI-->>App: Returns Predicted Disease (e.g., FMD) & First-Aid
+    App-->>Farmer: Displays First-Aid & "Find Vet" button
+    
+    Farmer->>App: Clicks "Report Disease" + Uploads Photo + GPS
+    App->>DB: Inserts into `disease_reports`
+    
+    DB->>DB: PostGIS: Assigns nearest Vet based on GPS
+    DB--)Vet: Realtime Push Notification: "New Case Assigned"
+    
+    DB->>DB: Trigger: Run Outbreak Check Algorithm
+    Note right of DB: Checks if 3+ FMD cases exist<br/>within 5km in last 48 hours
+    DB--)Admin: Realtime Alert: Updates Heatmap to RED for District
+    
+    Vet->>App: Opens Case, reviews photo
+    Vet->>App: Starts Chat with Farmer
+    App->>DB: Inserts Chat Messages
+    DB--)Farmer: Realtime Notification: "Vet sent a message"
+    
+    Vet->>App: Visits Farm & Marks Case "Closed"
+    App->>DB: Updates Report Status
+```
 
 ---
 
-## 🗄️ Database Schema Overview
+## 🗄️ 4. How the Database Works (Data Architecture)
 
-The database is robustly designed to link all entities securely. Key tables include:
+The database is built on **PostgreSQL 15**. It is highly normalized and relies heavily on Foreign Keys (FK), Triggers, and Row Level Security (RLS).
 
-* `profiles`: Extends `auth.users` with roles (`farmer`, `vet`, `admin`), specialization, license number, etc.
-* `animals`: Livestock registered by farmers.
-* `diseases`: Knowledge base containing symptoms, urgency, and multilingual descriptions.
-* `vets`: Geospatially indexed table of veterinary officers and clinics.
-* `disease_reports`: The core transactional table where farmers log cases.
-* `outbreak_alerts`: Auto-generated clusters based on proximity and time.
-* `vaccinations`: Scheduling and tracking for FMD, HS, BQ, etc.
-* `conversations` & `messages`: Facilitates direct communication between farmers and vets.
+### Entity-Relationship (ER) Diagram
+```mermaid
+erDiagram
+    PROFILES ||--o{ ANIMALS : owns
+    PROFILES ||--o{ DISEASE_REPORTS : "submits (Farmer)"
+    PROFILES ||--o{ DISEASE_REPORTS : "assigned to (Vet)"
+    PROFILES ||--o{ VET_INVENTORY : manages
+    PROFILES ||--o{ NOTIFICATIONS : receives
+    
+    ANIMALS ||--o{ VACCINATIONS : receives
+    ANIMALS ||--o{ DISEASE_REPORTS : features_in
+
+    DISEASE_REPORTS ||--|| CONVERSATIONS : initiates
+    CONVERSATIONS ||--o{ MESSAGES : contains
+
+    PROFILES {
+        uuid id PK "auth.users ID"
+        string role "farmer, vet, admin"
+        string full_name
+        float latitude "PostGIS Geo-coordinate"
+        float longitude "PostGIS Geo-coordinate"
+        string vet_clinic_name
+    }
+
+    DISEASE_REPORTS {
+        uuid id PK
+        uuid farmer_id FK
+        uuid animal_id FK
+        uuid assigned_vet_id FK
+        string disease_name
+        string image_url
+        string status "open, closed"
+        timestamp created_at
+    }
+
+    CONVERSATIONS {
+        uuid id PK
+        uuid report_id FK
+        uuid farmer_id FK
+        uuid vet_id FK
+    }
+
+    VET_INVENTORY {
+        uuid id PK
+        uuid vet_id FK
+        string item_name
+        int quantity
+        date expiry_date
+    }
+```
+
+### Deep Dive into Database Features
+
+#### 1. Geospatial Mathematics (PostGIS)
+We don't rely on the frontend to calculate distances. The database natively understands geography. 
+When searching for a vet, the query looks like this:
+```sql
+-- Finds Vets within 10,000 meters (10km) and orders them by proximity
+SELECT id, full_name, clinic_name, phone
+FROM profiles
+WHERE role = 'vet' 
+  AND ST_DWithin(location, ST_SetSRID(ST_MakePoint(farmer_lng, farmer_lat), 4326), 10000)
+ORDER BY location <-> ST_SetSRID(ST_MakePoint(farmer_lng, farmer_lat), 4326) ASC;
+```
+
+#### 2. Row Level Security (RLS)
+The frontend communicates directly with the database via the Supabase JS SDK. Security is handled *inside* the database via policies:
+*   **Farmer Policy:** `CREATE POLICY "View own animals" ON animals FOR SELECT USING (auth.uid() = farmer_id);`
+*   **Vet Policy:** `CREATE POLICY "View assigned cases" ON disease_reports FOR SELECT USING (auth.uid() = assigned_vet_id);`
+*   **Admin Policy:** Admins bypass user-specific checks to view all aggregated data for the dashboard.
+
+#### 3. Realtime WebSockets
+Tables like `messages`, `disease_reports`, and `notifications` have Realtime enabled. When a record is inserted, PostgreSQL logical replication pushes the payload to the Supabase Realtime server, which instantly updates the React state on the user's screen without refreshing.
 
 ---
 
-## 🚀 Getting Started
+## 🧠 5. Detailed Algorithms
+
+### A. Outbreak Detection Algorithm (Spatiotemporal Clustering)
+This is the core of the Admin Heatmap. It runs automatically in the background.
+1.  **Event:** A new `disease_report` is inserted.
+2.  **Filter Time:** Select all reports created in the last `48 hours` where `disease_name = NEW_REPORT.disease_name`.
+3.  **Filter Space (Density):** Use `ST_DWithin` to find how many of those reports are within a `5000 meter` (5km) radius of the new report's coordinates.
+4.  **Threshold Check:** If the `COUNT() >= 3` (configurable threshold).
+5.  **Action:** Generate an `outbreak_alert` record for that specific district. Emit a WebSocket broadcast to all connected Admin dashboards to flash that region RED on the Leaflet map.
+
+### B. AI Fallback Algorithm
+If the user selects a combination of symptoms that does not perfectly match the hardcoded rule-engine (Layer 1):
+1.  The symptoms array is serialized.
+2.  Sent to Gemini 1.5 Flash with a strict System Prompt: *"You are an expert Indian veterinarian. Given these symptoms: [List], output ONLY a JSON object with {disease_name, urgency_level, first_aid_hindi, first_aid_marathi}."*
+3.  The frontend parses this JSON and renders the UI accordingly.
+
+---
+
+## 💻 6. Step-by-Step Setup & Installation Guide
 
 ### Prerequisites
-* Node.js (v18+)
-* Supabase Account & CLI
-* Google Gemini API Key
+*   Node.js (v18 or higher)
+*   A Supabase Project (Free Tier works)
+*   Google Gemini API Key
 
-### Setup Instructions
+### Step 1: Clone the Repository
+```bash
+git clone <repository_url>
+cd "SIH ROUND 2"
+```
 
-1. **Clone the repository**
-   ```bash
-   git clone <repo-url>
-   cd "SIH ROUND 2"
-   ```
+### Step 2: Database Initialization
+1. Create a new Supabase project.
+2. Go to the **SQL Editor** in your Supabase dashboard.
+3. Open the `database_schema_v5.sql` file from the project root.
+4. Copy the entire contents, paste it into the SQL Editor, and click **Run**. This will create all tables, insert RLS policies, and set up Realtime triggers.
+5. *(Optional)* Run `insert_demo_animals.sql` and `seed_vet_inventory.sql` to populate dummy data for testing.
 
-2. **Frontend Setup**
-   ```bash
-   cd frontend
-   npm install
-   ```
+### Step 3: Frontend Setup
+1. Navigate to the frontend directory:
+    ```bash
+    cd frontend
+    ```
+2. Install dependencies:
+    ```bash
+    npm install
+    ```
 
-3. **Environment Variables**
-   Create a `.env` file in the `frontend` directory:
-   ```env
-   VITE_SUPABASE_URL=your_supabase_project_url
-   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-   ```
+### Step 4: Environment Variables
+Create a `.env` file in the `frontend` folder with your credentials:
+```env
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_GEMINI_API_KEY=your_gemini_api_key
+```
 
-4. **Database Initialization**
-   * Go to your Supabase project's SQL Editor.
-   * Run the contents of `database_schema_v5.sql` (and prior/additional schema files as needed) to create all tables, RLS policies, and triggers.
-
-5. **Run the Development Server**
-   ```bash
-   npm run dev
-   ```
-   The app will be accessible at `http://localhost:5173`.
-
----
-
-## 🛠️ Tech Stack
-
-* **Frontend**: React 18, Vite, Tailwind CSS, Google Stitch (Design generation)
-* **Backend**: Supabase (Postgres, Auth, Storage, Edge Functions, Realtime)
-* **Mapping**: Leaflet.js, OpenStreetMap
-* **Charts**: Recharts
-* **AI / ML**: Google Gemini 1.5 Flash (via API)
-* **Localization**: i18next (`en`, `hi`, `mr`)
+### Step 5: Run the Development Server
+```bash
+npm run dev
+```
+The application will be running at `http://localhost:5173`.
 
 ---
-*Built for the Smart India Hackathon 2026. Empowering farmers and protecting livestock.*
+
+## 🔮 7. Future Roadmap (Post-Hackathon)
+1.  **IoT Integration:** Connecting smart collars to track animal body temperature and activity levels for preemptive alerts before physical symptoms show.
+2.  **Voice-to-Text Support:** Allowing farmers to literally *speak* their symptoms in local dialects, bypassing UI buttons entirely.
+3.  **Government Scheme Integration:** Direct links to apply for livestock insurance or government subsidies through the farmer portal.
+4.  **Native Mobile Apps:** Compiling the React codebase into React Native/Capacitor for publishing on the Google Play Store.
+
+---
+*Built with ❤️ for the farmers of India. Smart India Hackathon 2026.*
