@@ -6,6 +6,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
+import { cacheSet, cacheGet, CACHE_KEYS } from '../lib/offlineStorage';
 
 // Fix Leaflet's default icon path issues in React
 import L from 'leaflet';
@@ -179,13 +180,27 @@ For coordinates, generate longitudes and latitudes that are very close to [${lng
       if (Array.isArray(parsedVets) && parsedVets.length > 0) {
         setVets(parsedVets);
         setLocationStatus(''); // Clear status when done
+        // Cache the vet list for offline use
+        await cacheSet(CACHE_KEYS.VET_LIST, parsedVets, 48 * 60 * 60 * 1000); // 48 hours TTL
       } else {
         setVets([]);
         setLocationStatus('AI could not generate a valid list of clinics for this area.');
       }
     } catch (e: any) {
       console.error("AI Vet Locator Error:", e);
-      setLocationStatus('Failed to connect to AI (Network or API error). Please try again.');
+      
+      // ===== OFFLINE FALLBACK: Load cached vet data =====
+      if (!navigator.onLine) {
+        const cachedVets = await cacheGet<any[]>(CACHE_KEYS.VET_LIST);
+        if (cachedVets && cachedVets.length > 0) {
+          setVets(cachedVets);
+          setLocationStatus('⚡ Showing cached vet directory (offline mode)');
+        } else {
+          setLocationStatus('You are offline and no cached vet data is available. Please connect to the internet.');
+        }
+      } else {
+        setLocationStatus('Failed to connect to AI (Network or API error). Please try again.');
+      }
     } finally {
       setLoading(false);
     }

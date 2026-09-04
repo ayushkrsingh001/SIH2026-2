@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../hooks/useAuth';
+import { predictDiseaseOffline } from '../lib/offlineRuleEngine';
 
 export const SymptomChecker = () => {
   const navigate = useNavigate();
@@ -37,6 +38,20 @@ export const SymptomChecker = () => {
   const handlePredict = async () => {
     setLoading(true);
     
+    // ===== OFFLINE-FIRST: Try local rule engine when no internet =====
+    if (!navigator.onLine) {
+      const offlineResult = predictDiseaseOffline(species, selectedSymptoms);
+      if (offlineResult) {
+        setPrediction(offlineResult);
+        setLoading(false);
+        return;
+      } else {
+        alert('You are offline. The local rule engine could not match your symptoms. Please connect to the internet for AI-powered analysis.');
+        setLoading(false);
+        return;
+      }
+    }
+
     // Create an abort controller for timeout
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
